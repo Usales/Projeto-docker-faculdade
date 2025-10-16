@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Serviço de banco de dados PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: eaduck_postgres
+    environment:
+      POSTGRES_DB: eaduck
+      POSTGRES_USER: eaduck_user
+      POSTGRES_PASSWORD: eaduck_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - eaduck_network
+    restart: unless-stopped
+
+  # Serviço do backend Java Spring Boot
+  backend:
+    build:
+      context: ./EaDuck/backend
+      dockerfile: Dockerfile
+    container_name: eaduck_backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/eaduck
+      SPRING_DATASOURCE_USERNAME: eaduck_user
+      SPRING_DATASOURCE_PASSWORD: eaduck_password
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - eaduck_network
+    restart: unless-stopped
+    volumes:
+      - ./EaDuck/backend/uploads:/app/uploads
+
+  # Serviço do frontend Angular
+  frontend:
+    build:
+      context: ./EaDuck/frontend
+      dockerfile: Dockerfile
+    container_name: eaduck_frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend
+    networks:
+      - eaduck_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  eaduck_network:
+    driver: bridge
